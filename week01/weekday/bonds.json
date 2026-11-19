@@ -1,0 +1,5 @@
+[
+    {"id": 101, "currency": "USD", "price": 99.75},
+    {"id": 102, "currency": null, "price": 101.20},
+    {"id": 103, "currency": "CAD", "price": -5}
+]

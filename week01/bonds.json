@@ -1,0 +1,13 @@
+
+[
+  {"id": 101, "currency": "USD", "price": 99.75},
+  {"id": 102, "currency": null, "price": 101.20},
+  {"id": 103, "currency": "CAD", "price": -5},
+  {"id": 104, "currency": "EUR", "price": 98.50},
+  {"id": 105, "currency": "XYZ", "price": "N/A"},
+  {"id": 106, "currency": "GBP", "price": 102.30},
+  {"id": "ABC", "currency": "USD", "price": 100},
+  {"id": 108, "currency": "USD", "price": null},
+  {"id": 109, "currency": "EUR", "price": 0},
+  {"id": 110, "currency": "CAD", "price": 105.25}
+]

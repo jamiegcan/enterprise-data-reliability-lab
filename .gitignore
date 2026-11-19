@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Local configuration
+.env
+.env.*
+
+# Generated outputs
+**/output/*.csv
+
+# Operating system files
+.DS_Store
+Thumbs.db
