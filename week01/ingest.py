@@ -169,33 +169,26 @@ def main():
     pass_rate = calculate_pass_rate(valid_bonds, all_raw_bonds)
     print(f"\nPass rate: {pass_rate}%")
 
+    # fix/output-directory: create the "output" directory if it doesn't exist yet
+    Path("output").mkdir(exist_ok=True)
+
     # Write an exception report in a csv file
-    while True:
-        try:
-            exceptions_filename = "output/exceptions.csv"
-            exceptions_report_status = generate_exception_report_csv(invalid_bonds, exceptions_filename)
-            print(exceptions_report_status, exceptions_filename)
-            break
-        except FileNotFoundError:
-            # fix/output-directory: create the "output" directory if it doesn't exist yet
-            Path("output").mkdir(exist_ok=True)
-        except Exception as e:
-            print(f"ERROR: Failure in generating {exceptions_filename} due to unexpected error: {e}. Exiting...")
-            exit(1)
+    try:
+        exceptions_filename = "output/exceptions.csv"
+        exceptions_report_status = generate_exception_report_csv(invalid_bonds, exceptions_filename)
+        print(exceptions_report_status, exceptions_filename)
+    except Exception as e:
+        print(f"ERROR: Failure in generating {exceptions_filename} due to unexpected error: {e}")
+        raise
 
     # Write all valid bonds in another csv file
-    while True:
-        try:
-            valid_bonds_filename = "output/valid_bonds.csv"
-            valid_bonds_status = generate_valid_bonds_csv(valid_bonds, valid_bonds_filename)
-            print(valid_bonds_status, valid_bonds_filename)
-            break
-        except FileNotFoundError:
-            # fix/output-directory: create the "output" directory if it doesn't exist yet
-            Path("output").mkdir(exist_ok=True)
-        except Exception as e:
-            print(f"ERROR: Failure in generating {exceptions_filename} due to unexpected error: {e}. Exiting...")
-            exit(1)
+    try:
+        valid_bonds_filename = "output/valid_bonds.csv"
+        valid_bonds_status = generate_valid_bonds_csv(valid_bonds, valid_bonds_filename)
+        print(valid_bonds_status, valid_bonds_filename)
+    except Exception as e:
+        print(f"ERROR: Failure in generating {valid_bonds_filename} due to unexpected error: {e}")
+        raise
 
 #------------------------------------------------------------#
 
