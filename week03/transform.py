@@ -30,6 +30,22 @@ def read_source(filename_raw_bonds, filename_raw_issuers):
 
     return df_bonds, df_issuers
 
+def normalize_integer_column(series):
+    # Convert column to numeric
+    numeric = pd.to_numeric(
+        series,
+        errors="coerce"
+    )
+
+    # Mask non-finite values & fractional values
+    valid_integer = (
+        np.isfinite(numeric)
+        & (numeric % 1 == 0)
+    )
+
+    # Return a nullable integer Series
+    return numeric.where(valid_integer).astype("Int64")
+
 def normalize_bonds(df_bonds):
     # Add a source-record number to identify unique rows in the raw columns
     df_bonds["source_row"] = range(1, len(df_bonds) + 1)
@@ -41,21 +57,15 @@ def normalize_bonds(df_bonds):
     df_bonds["raw_currency"] = df_bonds["currency"]
     df_bonds["raw_price"] = df_bonds["price"]
 
-    # Normalize ids into integers
-    df_bonds["id"] = pd.to_numeric(
-        df_bonds["id"],
-        errors="coerce"
-    ).astype("Int64")
+    # Normalize ids into valid integers
+    df_bonds["id"] = normalize_integer_column(df_bonds["id"])
 
-    # Normalize issuer_ids into integers
-    # while representing non-integer ids as pd.NA
-    df_bonds["issuer_id"] = pd.to_numeric(
-        df_bonds["issuer_id"],
-        errors="coerce"
-    ).astype("Int64")
+    # Normalize issuer_ids into valid integers
+    df_bonds["issuer_id"] = normalize_integer_column(df_bonds["issuer_id"])
 
     # Normalize currencies while representing nulls as pd.NA.
-    # This so far retains non-null values that are invalid according to business rules.
+    # This so far retains non-null values
+    # that are invalid according to business rules.
     df_bonds["currency"] = df_bonds["currency"].replace("", pd.NA)
 
     # Normalize prices into floats 
@@ -160,11 +170,8 @@ def normalize_issuer_master(df_issuers):
     # while keeping both columns in one df
     df_issuers["raw_issuer_master_id"] = df_issuers["issuer_id"]
 
-    # Normalize ids into integers while representing non-integer ids as pd.NA
-    df_issuers["issuer_id"] = pd.to_numeric(
-        df_issuers["issuer_id"],
-        errors="coerce"
-    ).astype("Int64")
+    # Normalize ids into valid integers
+    df_issuers["issuer_id"] = normalize_integer_column(df_issuers["issuer_id"])
 
     return df_issuers
 
