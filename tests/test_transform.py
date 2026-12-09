@@ -1,12 +1,16 @@
 import pandas as pd
+import pytest
 
 from week03.transform import (
     normalize_bonds,
     validate_bonds,
-    deduplicate_bonds
+    deduplicate_bonds,
+    reconciliation_check
 )
 
-# Demo functions
+######################
+### Demo functions ###
+######################
 
 def test_normalize_valid_bond():
     # Arrange
@@ -65,7 +69,10 @@ def test_validate_rejects_negative_price():
     assert len(rejected) == 1
     assert rejected.iloc[0]["is_invalid_price"]
 
-# Independent exercises (with improvements added after review)
+##############################################
+### Independent exercises                  ###
+### (with improvements added after review) ###
+##############################################
 
 # TC-01 - BR-02
 def test_validate_rejects_unsupported_currency():
@@ -161,9 +168,89 @@ def test_validate_accepts_valid_bond():
     assert accepted.iloc[0]["id"] == 101
     assert not accepted.iloc[0]["is_invalid_bond"]
 
-# Regression testing
+###########################
+### Parametrized tests ###
+###########################
 
-# Original normalize_bonds() should cause this test to fail expectedly
+@pytest.mark.parametrize(
+    "price, expected_invalid",
+    [
+        (99.75, False),
+        (0.01, False),
+        (0.0, True),
+        (-5.0, True),
+        (float("inf"), True),
+        (float("-inf"), True),
+        (float("nan"), True)
+    ],
+    ids=[
+        "positive",
+        "small-positive",
+        "zero",
+        "negative",
+        "positive-infinity",
+        "negative-infinity",
+        "missing"
+    ]
+)
+def test_validate_price(price, expected_invalid):
+    # Arrange
+    bonds = pd.DataFrame([
+        {
+            "id": 101,
+            "issuer_id": 1,
+            "currency": "USD",
+            "price": price
+        }
+    ])
+
+    # Act
+    accepted, rejected = validate_bonds(bonds)
+
+    # Assert
+    assert len(rejected) == int(expected_invalid)
+    assert len(accepted) == int(not expected_invalid)
+
+    if expected_invalid:
+        assert rejected.iloc[0]["is_invalid_price"]
+    else:
+        assert not accepted.iloc[0]["is_invalid_price"]
+
+###################################
+### Testing expected exceptions ###
+###################################
+
+# Basic example
+def test_invalid_integer_conversion():
+    with pytest.raises(ValueError, match="invalid literal"):
+        int("ABC")
+
+def test_reconciliation_rejects_empty_source():
+    # Arrange
+    empty = pd.DataFrame({"source_row": []})
+
+    # Act and Assert
+    with pytest.raises(
+        ValueError,
+        match="Bond data source contains no records"
+    ):
+        reconciliation_check(
+            empty,
+            empty,
+            empty,
+            empty,
+            empty,
+            empty
+        )
+
+##########################
+### Regression testing ###
+##########################
+
+# RED:
+# Original normalize_bonds() has a bug which makes it
+# unable to normalize fractional IDs, throwing an error.
+# This test should fail expectedly while the bug is present.
 def test_normalize_rejects_fractional_id():
     # Arrange
     raw_bonds = pd.DataFrame([
@@ -181,3 +268,132 @@ def test_normalize_rejects_fractional_id():
     # Assert
     assert pd.isna(normalized.loc[0, "id"])
     assert normalized.loc[0, "raw_id"] == "101.5"
+
+# GREEN:
+# Create parametrized test for multiple non-integer IDs
+# (not just fractional)
+@pytest.mark.parametrize(
+    "raw_id, expected_id",
+    [
+        ("101", 101),
+        ("101.0", 101),
+        ("ABC", None),
+        ("", None),
+        ("101.5", None),
+        ("inf", None),
+        ("-inf", None)
+    ]
+)
+def test_normalize_integer_id(raw_id, expected_id):
+    # Arrange
+    raw_bonds = pd.DataFrame([
+        {
+            "id": raw_id,
+            "issuer_id": "1",
+            "currency": "USD",
+            "price": "99.75"
+        }
+    ])
+
+    # Act
+    normalized = normalize_bonds(raw_bonds)
+
+    # Assert
+    # Check that raw_id is preserved.
+    assert normalized.loc[0, "raw_id"] == raw_id
+
+    # If expected_id is None,
+    # verify that the normalized ID is missing.
+    if expected_id is None:
+        assert pd.isna(normalized.loc[0, "id"])
+    # Otherwise, verify the expected integer.
+    else:
+        assert normalized.loc[0, "id"] == expected_id
+
+# RED:
+# Original reconciliation_check() reconciles by count
+# but not by record. One record could be lost and another
+# duplicated, so the count reconciles but the records do not.
+# This test should fail expectedly while the bug is present.
+def test_reconciliation_detects_lost_and_duplicated_rows():
+    # Arrange
+    original = pd.DataFrame({
+        "source_row": [1, 2, 3, 4]
+    })
+
+    accepted = pd.DataFrame({
+        "source_row": [1, 2]
+    })
+
+    exceptions = pd.DataFrame({
+        "source_row": [4, 4]
+    })
+
+    # Act
+    result = reconciliation_check(
+        original,
+        original,
+        original,
+        original,
+        accepted,
+        exceptions
+    )
+
+    # Assert
+    assert not result
+
+# GREEN:
+# Create parametrized test for a mix of record statuses.
+# Bug fix should be able to handle lost-and-duplicated
+# as well as unexpected records.
+@pytest.mark.parametrize(
+    "accepted_rows, exception_rows, expected_status",
+    [
+        ([1, 2, 3], [4], True),
+        ([1, 2], [4], False),
+        ([1, 2, 3, 3], [4], False),
+        ([1, 2], [4, 4], False),
+        ([1, 2, 99], [4], False)
+    ],
+    ids=[
+        "correct",
+        "lost-record",
+        "duplicated-record",
+        "lost-and-duplicated",
+        "unexpected-record"
+    ]
+)
+def test_reconciliation(
+    accepted_rows,
+    exception_rows,
+    expected_status
+):
+    # Arrange
+    original = pd.DataFrame({
+        "source_row": [1, 2, 3, 4]
+    })
+
+    # Construct accepted and exception DataFrames.
+    accepted = pd.DataFrame({
+        "source_row": accepted_rows
+    })
+
+    exceptions = pd.DataFrame({
+        "source_row": exception_rows
+    })
+
+    # Act: Call reconciliation_check().
+    result = reconciliation_check(
+        original,
+        original,
+        original,
+        original,
+        accepted,
+        exceptions
+    )
+
+    # Assert: Compare actual and expected status.
+    if expected_status:
+        assert result
+    else:
+        assert not result
