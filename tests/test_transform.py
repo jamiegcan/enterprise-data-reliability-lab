@@ -281,7 +281,12 @@ def test_normalize_rejects_fractional_id():
         ("", None),
         ("101.5", None),
         ("inf", None),
-        ("-inf", None)
+        ("-inf", None),
+        ("0", 0) 
+        # Under our current business requirements,
+        # zero is an acceptable integer identifier
+        # because we haven't established a rule
+        # requiring positive IDs.
     ]
 )
 def test_normalize_integer_id(raw_id, expected_id):
@@ -353,14 +358,24 @@ def test_reconciliation_detects_lost_and_duplicated_rows():
         ([1, 2], [4], False),
         ([1, 2, 3, 3], [4], False),
         ([1, 2], [4, 4], False),
-        ([1, 2, 99], [4], False)
+        ([1, 2, 99], [4], False),
+        ([1 ,2, 3], [None], False),
+        ([1, 2, 3, 4, None], [], False),
+        ([1, 2, 3, 4], [], True),
+        ([], [1 ,2, 3, 4], True),
+        ([1, 2, 3], [3], False)
     ],
     ids=[
         "correct",
         "lost-record",
         "duplicated-record",
         "lost-and-duplicated",
-        "unexpected-record"
+        "unexpected-record",
+        "missing-exception-record",
+        "extra-missing-record",
+        "all-records-accepted",
+        "all-records-rejected",
+        "record-both-accepted-rejected"
     ]
 )
 def test_reconciliation(
@@ -393,7 +408,4 @@ def test_reconciliation(
     )
 
     # Assert: Compare actual and expected status.
-    if expected_status == True:
-        assert result == True
-    else:
-        assert result == False
+    assert result == expected_status
