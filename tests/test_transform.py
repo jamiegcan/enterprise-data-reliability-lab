@@ -393,7 +393,7 @@ def test_reconciliation(
     )
 
     # Assert: Compare actual and expected status.
-    if expected_status:
-        assert result
+    if expected_status == True:
+        assert result == True
     else:
-        assert not result
+        assert result == False
