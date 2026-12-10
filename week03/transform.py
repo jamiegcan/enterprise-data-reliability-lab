@@ -359,10 +359,65 @@ def reconciliation_check(
     print()
     print(f"Accepted bond records: {percentage_accepted}%")
     print(f"Rejected bond records: {percentage_exceptions}%")
+    print()
+
+    # Count-level reconciliation:
+    # Source and processed record counts should match
+    count_check = (
+        count_bonds_raw == 
+    count_bonds_accepted + 
+    count_bonds_exceptions
+    )
+
+    if count_check == False:
+        print(f"Count check: FAIL")
+    else:
+        print(f"Count check: PASS")
+
+    # Record-level reconciliation (three checks):
+    processed_rows = pd.concat(
+        [
+            df_bonds_clean["source_row"],
+            df_bond_exceptions["source_row"]
+        ],
+        ignore_index=True
+    )
+
+    # All processed source-row identifiers should be unique
+    uniqueness_check = processed_rows.is_unique
+
+    if uniqueness_check == False:
+        print(f"Uniqueness check: FAIL")
+    else:
+        print(f"Uniqueness check: PASS")
+
+    # All source-row identifiers should have been processed
+    population_check = (
+        set(processed_rows) == 
+    set(df_bonds["source_row"])
+    )
+
+    if population_check == False:
+        print(f"Population check: FAIL")
+    else:
+        print(f"Population check: PASS")
+
+    # There should be no identifiers
+    # that are missing in the raw or processed population
+    missing_check = (
+        processed_rows.notna().all()
+        and
+    df_bonds["source_row"].notna().all()
+    )
+
+    if missing_check == False:
+        print(f"Missing check: FAIL")
+    else:
+        print(f"Missing check: PASS")
 
     # [BR-09] Every source bond row must have an accounted-for outcome
     # Failure handling: Stop pipeline if reconciliation fails
-    return count_bonds_raw == (count_bonds_accepted + count_bonds_exceptions)
+    return count_check and uniqueness_check and population_check and missing_check
 
 def export_to_csv(df, filename):
     # Save the df to a csv within the output folder
@@ -433,7 +488,7 @@ def main():
         df_bond_exceptions
     )
 
-    if not reconciliation_status:
+    if reconciliation_status == False:
         raise ValueError("Reconciliation status: FAIL. Exiting...")
     else:
         print("Reconciliation status: PASS")
