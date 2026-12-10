@@ -37,11 +37,11 @@ def normalize_integer_column(series):
         errors="coerce"
     )
 
-    # Mask non-finite values & fractional values
-    valid_integer = (
-        np.isfinite(numeric)
-        & (numeric % 1 == 0)
-    )
+    # Mask non-finite values
+    numeric = numeric.where(np.isfinite(numeric))
+
+    # Mask fractional values
+    valid_integer = numeric % 1 == 0
 
     # Return a nullable integer Series
     return numeric.where(valid_integer).astype("Int64")
@@ -335,12 +335,12 @@ def reconciliation_check(
         df_bonds_clean, 
         df_bond_exceptions
     ):
-    count_bonds_raw = df_bonds["source_row"].count()
-    count_bonds_validated = df_bonds_validated["source_row"].count()
-    count_bonds_minus_dedup = df_bonds_minus_dedup["source_row"].count()
-    count_bonds_minus_dedup_confl = df_bonds_minus_dedup_confl["source_row"].count()
-    count_bonds_accepted = df_bonds_clean["source_row"].count()
-    count_bonds_exceptions = df_bond_exceptions["source_row"].count()
+    count_bonds_raw = len(df_bonds)
+    count_bonds_validated = len(df_bonds_validated)
+    count_bonds_minus_dedup = len(df_bonds_minus_dedup)
+    count_bonds_minus_dedup_confl = len(df_bonds_minus_dedup_confl)
+    count_bonds_accepted = len(df_bonds_clean)
+    count_bonds_exceptions = len(df_bond_exceptions)
 
     # Usually handled by BR-00 at the beginning, 
     # but this is a more graceful exit than division by zero
@@ -369,7 +369,7 @@ def reconciliation_check(
     count_bonds_exceptions
     )
 
-    if count_check == False:
+    if not count_check:
         print(f"Count check: FAIL")
     else:
         print(f"Count check: PASS")
@@ -386,7 +386,7 @@ def reconciliation_check(
     # All processed source-row identifiers should be unique
     uniqueness_check = processed_rows.is_unique
 
-    if uniqueness_check == False:
+    if not uniqueness_check:
         print(f"Uniqueness check: FAIL")
     else:
         print(f"Uniqueness check: PASS")
@@ -397,7 +397,7 @@ def reconciliation_check(
     set(df_bonds["source_row"])
     )
 
-    if population_check == False:
+    if not population_check:
         print(f"Population check: FAIL")
     else:
         print(f"Population check: PASS")
@@ -410,7 +410,7 @@ def reconciliation_check(
     df_bonds["source_row"].notna().all()
     )
 
-    if missing_check == False:
+    if not missing_check:
         print(f"Missing check: FAIL")
     else:
         print(f"Missing check: PASS")
@@ -488,7 +488,7 @@ def main():
         df_bond_exceptions
     )
 
-    if reconciliation_status == False:
+    if not reconciliation_status:
         raise ValueError("Reconciliation status: FAIL. Exiting...")
     else:
         print("Reconciliation status: PASS")
